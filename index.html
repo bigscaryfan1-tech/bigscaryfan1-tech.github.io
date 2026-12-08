@@ -105,6 +105,9 @@ footer{text-align:center;opacity:.6;margin:40px 0 20px;font-size:16px}
 <div id="toast"></div>
 
 <script>
+/* ===== WHERE THE GAMES COME FROM (your fork) ===== */
+const GAMES_BASE='https://bigscaryfan1-tech.github.io/ugs-singlefile/';
+
 /* ===== YOUR EXTRA GAMES (add more here later) ===== */
 const EXTRAS=[
  {name:'clRetro Bowl Modded',repo:'jaxsonbunch/retro-bowl-modded',branch:'main',file:'index.html',letter:'R'}
@@ -281,7 +284,16 @@ function play(name){const b=findBtn(name);if(!b)return toast('GAME NOT FOUND');
  coinSfx();coins+=100;if(coins>hi){hi=coins;S.set('arc_hi',hi)}S.set('arc_coins',coins);
  recent=[name,...recent.filter(n=>n!==name)].slice(0,8);S.set('arc_recent',recent);
  hud();renderShelves();toast('LOADING '+pretty(name)+'...');
- if(b.dataset.extra)b.click();else setTimeout(()=>b.click(),250)}
+ if(b.dataset.extra){b.click();return}
+ /* open the tab right away, while the click still counts, then load the game into it */
+ const w=window.open('about:blank','_blank');
+ if(!w)return toast('ALLOW POP-UPS FOR THIS SITE');
+ w.document.write('<body style="background:#000;color:#33ff66;font-family:monospace;padding:20px">LOADING '+pretty(name)+'...</body>');
+ const f=(name.includes('.')&&name.lastIndexOf('.')>0)?name:name+'.html';
+ fetch(GAMES_BASE+'UGS-Files/'+encodeURIComponent(f))
+  .then(r=>{if(!r.ok)throw new Error('missing');return r.text()})
+  .then(t=>{w.document.open();w.document.write(t);w.document.close()})
+  .catch(()=>{w.document.body.textContent='COULD NOT LOAD '+pretty(name)})}
 function hud(){document.getElementById('coins').textContent=pad(coins);document.getElementById('hi').textContent=pad(hi)}
 
 /* ===== FAVORITES + RECENT ===== */
@@ -305,7 +317,7 @@ q.addEventListener('input',()=>{beep(300+q.value.length*40,.03);applySearch()});
 /* ===== BUTTONS ===== */
 document.getElementById('randBtn').onclick=()=>{const t=[...document.querySelectorAll('.tile:not(.hide)')];if(!t.length)return;
  const pick=t[Math.floor(Math.random()*t.length)];pick.scrollIntoView({behavior:'smooth',block:'center'});
- pick.style.boxShadow='0 0 30px var(--c)';setTimeout(()=>{pick.style.boxShadow='';play(pick.dataset.raw)},700)};
+ pick.style.boxShadow='0 0 30px var(--c)';setTimeout(()=>pick.style.boxShadow='',700);play(pick.dataset.raw)};
 const themes=[['#33ff66','#0f5a25'],['#ffb000','#5a3d00'],['#00e5ff','#004a55'],['#ff3df2','#55004f']];let ti=S.get('arc_theme',0);
 function setTheme(){document.documentElement.style.setProperty('--c',themes[ti][0]);document.documentElement.style.setProperty('--dim',themes[ti][1]);S.set('arc_theme',ti)}
 document.getElementById('themeBtn').onclick=()=>{ti=(ti+1)%themes.length;setTheme();beep(523,.1)};
@@ -337,7 +349,7 @@ setTheme();paintSound();hud();renderShelves();if(!rainOn)document.getElementById
 </script>
 
 <!-- All the original games -->
-<script src="https://cdn.jsdelivr.net/gh/bigscaryfan1-tech/ugs-singlefile@main/games.js"></script>
+<script src="https://bigscaryfan1-tech.github.io/ugs-singlefile/games.js"></script>
 
 <!-- Adds your extra games (Retro Bowl Modded) -->
 <script>
